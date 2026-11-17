@@ -1,0 +1,13 @@
+export const MENU_CATEGORY = {
+  IDLI_VADA: 'Idli Vada',
+  BENNE_DOSA: 'Benne Dosa',
+  RAVA_DOSA: 'Rava Dosa',
+  COMBO: 'Combo',
+} as const;
+
+export const MENU_CATEGORY_OPTIONS = [
+  MENU_CATEGORY.IDLI_VADA,
+  MENU_CATEGORY.BENNE_DOSA,
+  MENU_CATEGORY.RAVA_DOSA,
+  MENU_CATEGORY.COMBO,
+];

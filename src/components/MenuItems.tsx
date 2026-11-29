@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 
 import type { MenuItem, MenuItemRequest } from '../types/menuItem';
 
@@ -14,6 +14,8 @@ import {
   createMenuItem,
   updateMenuItem,
   deleteMenuItem,
+  uploadMenuItemImage,
+  getMenuItemImageUrl
 } from '../services/menuServices';
 
 function MenuItems() {
@@ -29,6 +31,8 @@ function MenuItems() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
+
+  const [uploadingItemId, setUploadingItemId] = useState<number | null>(null)
 
   // Menu data state
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -165,6 +169,51 @@ function MenuItems() {
       setDeletingItemId(null);
     }
   }
+
+  async function handleImageUpload(
+    item: MenuItem,
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Please select a JPEG, PNG, or WebP image.");
+      input.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must not exceed 5 MB.");
+      input.value = "";
+      return;
+    }
+
+    try {
+      setUploadingItemId(item.id);
+      setError("");
+
+      const updatedItem = await uploadMenuItemImage(item.id, file);
+
+      setMenuItems((previousItems) =>
+        previousItems.map((menuItem) =>
+          menuItem.id === item.id ? updatedItem : menuItem,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingItemId(null);
+      input.value = "";
+    }
+  }
+
 
   async function handleAvailabilityToggle(item: MenuItem) {
     const updatedMenuItem: MenuItemRequest = {
@@ -378,6 +427,7 @@ function MenuItems() {
           <thead>
             <tr>
               <th>Item Name</th>
+              <th>Image</th>
               <th>Category</th>
               <th>Price</th>
               <th>Availability</th>
@@ -388,15 +438,15 @@ function MenuItems() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={5}>Loading menu items...</td>
+                <td colSpan={6}>Loading menu items...</td>
               </tr>
             ) : menuItems.length === 0 ? (
               <tr>
-                <td colSpan={5}>No menu items found.</td>
+                <td colSpan={6}>No menu items found.</td>
               </tr>
             ) : filteredMenuItems.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   No menu items match your search or category.
                 </td>
               </tr>
@@ -404,6 +454,17 @@ function MenuItems() {
               paginatedMenuItems.map((item) => (
                 <tr key={item.id}>
                   <td>{item.name}</td>
+                  <td>
+                    {item.imageUrl ? (
+                      <img
+                        src={getMenuItemImageUrl(item.imageUrl)}
+                        alt={item.name}
+                        className="menu-item-thumbnail"
+                      />
+                    ) : (
+                      <span>No image</span>
+                    )}
+                  </td>
                   <td>{item.category}</td>
                   <td>₹{item.price}</td>
                   <td>
@@ -439,6 +500,26 @@ function MenuItems() {
                     >
                       Edit
                     </button>
+                    {" | "}
+                    <label
+                      htmlFor={`menu-image-${item.id}`}
+                      className="upload-image-button"
+                    >
+                      {uploadingItemId === item.id
+                        ? "Uploading..."
+                        : item.imageUrl
+                          ? "Replace Image"
+                          : "Upload Image"}
+                    </label>
+
+                    <input
+                      id={`menu-image-${item.id}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      style={{ display: "none" }}
+                      disabled={uploadingItemId !== null}
+                      onChange={(event) => handleImageUpload(item, event)}
+                    />
                     {" | "}
                     <button
                       type="button"

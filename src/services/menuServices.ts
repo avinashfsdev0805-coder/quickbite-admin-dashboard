@@ -63,3 +63,30 @@ export async function deleteMenuItem(id: number): Promise<void> {
 
   await checkResponse(response)
 }
+
+
+export async function uploadMenuItemImage(
+  id: number,
+  image: File
+): Promise<MenuItem> {
+  const formData = new FormData()
+
+  formData.append('image', image)
+
+  const response = await fetch(`${MENU_ITEMS_URL}/${id}/image`, {
+    method: 'POST',
+    body: formData,
+  })
+
+  await checkResponse(response)
+
+  return response.json()
+}
+
+// Convert the backend's relative image URL into a browser-accessible URL
+const API_ORIGIN = new URL(API_BASE_URL).origin
+
+export function getMenuItemImageUrl(imageUrl: string): string {
+  return new URL(imageUrl, API_ORIGIN).toString()
+}
+
